@@ -1,0 +1,44 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Сборка jar
+        run: |
+          mkdir out
+          javac -d out $(find src -name "*.java")
+          jar --create --file WastesLauncher.jar --main-class com.wastes.launcher.Main -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WastesLauncher-jar
+          path: WastesLauncher.jar
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Сборка и упаковка в exe
+        shell: bash
+        run: |
+          mkdir out input
+          javac -d out $(find src -name "*.java")
+          jar --create --file input/WastesLauncher.jar --main-class com.wastes.launcher.Main -C out .
+          jpackage --type app-image --name WastesLauncher --input input --main-jar WastesLauncher.jar --main-class com.wastes.launcher.Main --dest dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WastesLauncher-windows
+          path: dist/WastesLauncher
